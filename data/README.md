@@ -1,134 +1,118 @@
 # PSYCON
 
-PSYCON contains patient–therapist conversations with patient profiles, psychological issues, patient sentiment, therapist politeness, interpersonal behavior, and psychotherapeutic approach labels.
+PSYCON is a dataset of patient–therapist counseling conversations. Each conversation is annotated with a patient profile (gender, age group, and Big Five personality persona) and the patient's psychological issue. Every patient turn carries a sentiment label, and every therapist turn carries a politeness label and an interpersonal behavior label.
 
-This release contains 1,020 conversations and 19,676 turns, with an 816/102/102 dialogue split. The [paper](https://aclanthology.org/2023.emnlp-main.861/) reports 25,071 turns.
-
+It contains **1,020 conversations** and **25,028 turns** (12,047 patient, 12,981 therapist). 
 ## Files
 
-| File | Contents |
-| --- | --- |
-| [`psycon/psycon.csv`](psycon/psycon.csv) | Canonical turn records |
-| [`psycon/splits.json`](psycon/splits.json) | Conversation IDs for each split |
-| [`psycon/stats.json`](psycon/stats.json) | Counts, distributions, and training example totals |
-| [`psycon/manifest.json`](psycon/manifest.json) | Schema, label vocabularies, file sizes, and SHA-256 checksums |
+| File | Conversations | Turns | Description |
+| --- | ---: | ---: | --- |
+| `psycon_full_cleaned.csv` | 1,020 | 25,028 | Complete cleaned |
+| `psycon_train_816.csv` | 816 | 19,842 | Training split |
+| `psycon_validation_102.csv` | 102 | 2,637 | Validation split |
+| `psycon_test_102.csv` | 102 | 2,549 | Test split |
 
-## Splits
+The splits follow an 80/10/10 ratio (816/102/102) and together cover all 1,020 conversations. They are made at the conversation level, so no conversation appears in more than one split, and they are stratified by psychological issue so that each split has close to the same issue mix as the full dataset.
 
-Splits are deterministic with seed 10 and an 80/10/10 ratio, stratified by psychotherapeutic approach. All three approach classes occur in every split. Each conversation belongs to one split; identical complete transcripts and shared patient opening prompts of at least 25 words also remain in the same split.
+### Psychological issue by split
 
-| Split | Conversations | Turns | Nonempty turns | Response examples |
-| --- | ---: | ---: | ---: | ---: |
-| Train | 816 | 15,509 | 15,507 | 7,515 |
-| Validation | 102 | 2,093 | 2,093 | 1,014 |
-| Test | 102 | 2,074 | 2,074 | 1,000 |
-| **Total** | **1,020** | **19,676** | **19,674** | **9,529** |
-
-There are 9,706 patient turns and 9,970 therapist turns. Two therapist turns contain no text. Empty turns retain their IDs and are excluded from training; response examples require a preceding patient utterance within a continuous sequence of turn IDs.
+| Label | Train | Validation | Test |
+| --- | ---: | ---: | ---: |
+| `depression` | 217 | 27 | 27 |
+| `ptsd` | 179 | 23 | 22 |
+| `bipolar_disorder` | 108 | 13 | 14 |
+| `stress` | 96 | 12 | 12 |
+| `anxiety` | 72 | 9 | 9 |
+| `schizophrenia` | 72 | 9 | 9 |
+| `disruptive_behaviour_and_dissocial_disorders` | 72 | 9 | 9 |
+| **Total** | **816** | **102** | **102** |
 
 ## Schema
 
-| Column | Meaning |
-| --- | --- |
-| `conversation_id` | Unique source-prefixed dialogue ID: `psycon-NNN` or `combined-NNN`; the suffix preserves the original numeric ID |
-| `turn_id` | Original positive integer turn ID within the dialogue; gaps remain explicit |
-| `speaker` | `patient` or `therapist` |
-| `utterance` | Utterance text |
-| `issue` | Expressed psychological issue; empty when unspecified |
-| `gender`, `age`, `persona` | Patient profile; shared within the dialogue |
-| `sentiment` | Patient sentiment |
-| `politeness` | Therapist politeness |
-| `ipc` | Therapist interpersonal behavior |
-| `approach` | Dialogue psychotherapeutic approach |
+Each row is one turn. Conversation-level fields (`issue`, `gender`, `age`, `persona`) are repeated on every turn of a conversation and are constant within it.
 
-Empty label cells represent missing or inapplicable values and load as `None`. Profile cells can be empty on individual turns; training examples use the available dialogue profile. Classifier targets use patient turns for sentiment and therapist turns for the other tasks, skipping missing targets. Available label vocabularies are in the manifest.
+| Column | Level | Meaning |
+| --- | --- | --- |
+| `conversation_id` | conversation | Unique conversation identifier (1–1020) |
+| `turn_id` | turn | Position of the turn within the conversation, starting at 1. A small number of IDs are skipped in 20 conversations where turns were removed during cleaning, so use it for ordering rather than counting. |
+| `speaker` | turn | `therapist` or `patient` |
+| `utterance` | turn | Text of the turn |
+| `sentiment` | patient turn | Patient sentiment: `positive`, `neutral`, `negative`. Empty for therapist turns. |
+| `ipc` | therapist turn | Therapist interpersonal behavior (interpersonal circumplex category). Empty for patient turns. |
+| `politeness` | therapist turn | Therapist politeness: `polite`, `moderately_polite`, `impolite`. Empty for patient turns. |
+| `issue` | conversation | Patient's psychological issue |
+| `gender` | conversation | Patient gender: `male`, `female` |
+| `age` | conversation | Patient age group: `young`, `adult`, `elder` |
+| `persona` | conversation | Patient's dominant Big Five personality trait |
 
 ## Dialogue distributions
 
 ### Psychological issue
 
-| Label | Conversations |
-| --- | ---: |
-| `anxiety` | 131 |
-| `bipolar_disorder` | 62 |
-| `depression` | 79 |
-| `disruptive_behaviour_and_dissocial_disorders` | 43 |
-| `ptsd` | 64 |
-| `schizophrenia` | 60 |
-| `stress` | 16 |
+| Label | Conversations | % |
+| --- | ---: | ---: |
+| `depression` | 271 | 26.6 |
+| `ptsd` | 224 | 22.0 |
+| `bipolar_disorder` | 135 | 13.2 |
+| `stress` | 120 | 11.8 |
+| `anxiety` | 90 | 8.8 |
+| `schizophrenia` | 90 | 8.8 |
+| `disruptive_behaviour_and_dissocial_disorders` | 90 | 8.8 |
+| **Total** | **1,020** | **100.0** |
 
 ### Gender and age
 
-| Label | Conversations |
-| --- | ---: |
-| `female_adult` | 55 |
-| `female_elder` | 55 |
-| `female_young` | 55 |
-| `male_adult` | 61 |
-| `male_elder` | 57 |
-| `male_young` | 60 |
+| Gender | young | adult | elder | Total |
+| --- | ---: | ---: | ---: | ---: |
+| `female` | 171 | 169 | 171 | **511** |
+| `male` | 170 | 170 | 169 | **509** |
+| **Total** | **341** | **339** | **340** | **1,020** |
 
 ### Persona
 
-| Label | Conversations |
-| --- | ---: |
-| `agreeableness` | 68 |
-| `conscientiousness` | 70 |
-| `extraversion` | 68 |
-| `neuroticism` | 69 |
-| `openness` | 68 |
+| Label | Conversations | % |
+| --- | ---: | ---: |
+| `conscientiousness` | 208 | 20.4 |
+| `neuroticism` | 206 | 20.2 |
+| `agreeableness` | 204 | 20.0 |
+| `extraversion` | 202 | 19.8 |
+| `openness` | 200 | 19.6 |
+| **Total** | **1,020** | **100.0** |
 
-### Psychotherapeutic approach
-
-| Label | Conversations |
-| --- | ---: |
-| `directive` | 863 |
-| `eclectic` | 16 |
-| `non_directive` | 54 |
-
-### Missing dialogue values
-
-| Label | Conversations |
-| --- | ---: |
-| `issue` | 565 |
-| `gender` | 675 |
-| `age` | 675 |
-| `gender_age` | 677 |
-| `persona` | 677 |
-| `approach` | 87 |
-
-## Turn distributions
-
-Counts below use nonempty turns from the relevant speaker.
+## Turn-level label distributions
 
 ### Patient sentiment
 
-| Label | Patient turns |
-| --- | ---: |
-| `negative` | 3,866 |
-| `neutral` | 2,428 |
-| `positive` | 3,412 |
+| Label | Patient turns | % |
+| --- | ---: | ---: |
+| `positive` | 5,478 | 45.5 |
+| `negative` | 4,457 | 37.0 |
+| `neutral` | 2,112 | 17.5 |
+| **Total** | **12,047** | **100.0** |
 
 ### Therapist politeness
 
-| Label | Therapist turns |
-| --- | ---: |
-| `impolite` | 91 |
-| `moderately_polite` | 5,059 |
-| `polite` | 4,818 |
+| Label | Therapist turns | % |
+| --- | ---: | ---: |
+| `moderately_polite` | 6,592 | 50.8 |
+| `polite` | 6,223 | 47.9 |
+| `impolite` | 166 | 1.3 |
+| **Total** | **12,981** | **100.0** |
 
 ### Therapist interpersonal behavior
 
-| Label | Therapist turns |
-| --- | ---: |
-| `compliant` | 1,215 |
-| `confrontational` | 35 |
-| `directing` | 2,045 |
-| `dissatisfied` | 54 |
-| `empathetic` | 981 |
-| `helpful` | 3,590 |
-| `imposing` | 24 |
-| `uncertain` | 227 |
-| `understanding` | 1,797 |
+| Label | Therapist turns | % |
+| --- | ---: | ---: |
+| `directing` | 5,279 | 40.7 |
+| `understanding` | 2,980 | 23.0 |
+| `helpful` | 2,695 | 20.8 |
+| `compliant` | 1,169 | 9.0 |
+| `empathetic` | 730 | 5.6 |
+| `imposing` | 88 | 0.7 |
+| `confrontational` | 40 | 0.3 |
+| **Total** | **12,981** | **100.0** |
 
-Among nonempty turns, missing sentiment: 0; missing politeness: 0; missing interpersonal behavior: 0.
+
+## Responsible use
+
+PSYCON is intended for research on counseling dialogue modeling and analysis. It is not a clinical resource, and models trained on it should not be used to diagnose, treat, or replace care from qualified mental health professionals.
