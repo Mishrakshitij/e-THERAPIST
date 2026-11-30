@@ -30,37 +30,43 @@ Add `--neural-rewards` to also run the complete NLPO loop with tiny neural rewar
 
 ## Dataset
 
-This reconstructed release combines the supplied PSYCON and counseling dialogue files into **1,020 conversations**, **19,676 turns**, and **9,529 response-generation examples**. It matches the paper's conversation count; the paper reports **25,071 turns**, so the supplied conversations do not reproduce its full corpus. Counts below describe the files in this repository.
+PSYCON contains **1,020 patient–therapist conversations** with **25,028 turns** (12,981 therapist, 12,047 patient). Each conversation includes a patient profile and the patient's psychological issue. Patient turns are labeled with sentiment. Therapist turns are labeled with politeness and interpersonal behavior.
 
-| Split | Conversations | Turns | Response examples |
-| --- | ---: | ---: | ---: |
-| Train | 816 | 15,509 | 7,515 |
-| Validation | 102 | 2,093 | 1,014 |
-| Test | 102 | 2,074 | 1,000 |
-| **Total** | **1,020** | **19,676** | **9,529** |
+| Split | Conversations | Turns | Therapist turns | Patient turns |
+| --- | ---: | ---: | ---: | ---: |
+| Train | 816 | 19,842 | 10,294 | 9,548 |
+| Validation | 102 | 2,637 | 1,365 | 1,272 |
+| Test | 102 | 2,549 | 1,322 | 1,227 |
+| **Total** | **1,020** | **25,028** | **12,981** | **12,047** |
 
-The CSV is [`data/psycon/psycon.csv`](data/psycon/psycon.csv). It contains conversation and turn identifiers, speaker, utterance, psychological issue, gender, age, persona, sentiment, politeness, interpersonal behavior, and psychotherapeutic approach. Unavailable profile fields remain empty. Two empty utterances retain their identifiers and are excluded from training; context restarts at gaps in turn numbering.
+Splits are made at the conversation level and stratified by psychological issue. No conversation appears in more than one split.
 
-| Task | Classes |
-| --- | --- |
-| Gender–age | Female/male × young/adult/elder |
-| Persona | Openness, conscientiousness, extraversion, agreeableness, neuroticism |
-| Sentiment | Negative, neutral, positive |
-| Politeness | Impolite, moderately polite, polite |
-| Interpersonal behavior | Confrontational, imposing, dissatisfied, uncertain, compliant, helpful, understanding, empathetic, directing |
-| Psychotherapeutic approach | Directive, non-directive, eclectic |
+The data is in [`data/psycon/`](data/psycon/):
 
-![PSYCON dialogue counts and turn-label distributions](docs/assets/psycon-overview.png)
+- [`psycon_full_cleaned.csv`](data/psycon/psycon_full_cleaned.csv) is the complete release.
+- [`psycon_train_816.csv`](data/psycon/psycon_train_816.csv), [`psycon_validation_102.csv`](data/psycon/psycon_validation_102.csv) and [`psycon_test_102.csv`](data/psycon/psycon_test_102.csv) are the splits.
 
-The [dataset guide](data/README.md) provides the complete schema, distributions, and missing-value counts. [`splits.json`](data/psycon/splits.json) records conversation membership; identical full transcripts and shared substantial opening questions stay together. [`manifest.json`](data/psycon/manifest.json) includes file checksums.
+Each row is one turn. The columns are the conversation and turn identifiers, speaker, utterance, sentiment, interpersonal behavior (`ipc`), politeness, psychological issue, gender, age, and persona. Profile and issue fields are filled for every conversation. Sentiment is empty on therapist turns. Politeness and interpersonal behavior are empty on patient turns. Twenty conversations have gaps in `turn_id` where turns were removed during cleaning.
+
+| Task | Level | Classes |
+| --- | --- | --- |
+| Psychological issue | Conversation | Anxiety, bipolar disorder, depression, disruptive behaviour and dissocial disorders, PTSD, schizophrenia, stress |
+| Gender–age | Conversation | Female/male × young/adult/elder |
+| Persona | Conversation | Openness, conscientiousness, extraversion, agreeableness, neuroticism |
+| Sentiment | Patient turn | Negative, neutral, positive |
+| Politeness | Therapist turn | Impolite, moderately polite, polite |
+| Interpersonal behavior | Therapist turn | Confrontational, imposing, compliant, helpful, understanding, empathetic, directing |
+
+The [dataset guide](data/README.md) gives the full schema and label distributions.
 
 ```python
-from e_therapist.data import load_turns, load_examples
+import pandas as pd
 
-turns = load_turns("data/psycon/psycon.csv")
-train = load_examples("data/psycon/psycon.csv", split="train")
-print(train[0]["prompt"])
-print(train[0]["response"])
+train = pd.read_csv("data/psycon/psycon_train_816.csv")
+val = pd.read_csv("data/psycon/psycon_validation_102.csv")
+test = pd.read_csv("data/psycon/psycon_test_102.csv")
+
+dialogues = train.sort_values(["conversation_id", "turn_id"]).groupby("conversation_id")
 ```
 
 ## Method
